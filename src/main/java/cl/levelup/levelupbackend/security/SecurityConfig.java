@@ -36,7 +36,7 @@ public class SecurityConfig {
     ) {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(origenes.stream().map(String::trim).filter(origen -> !origen.isEmpty() && !origen.contains("*")).toList());
-        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         var fuente = new UrlBasedCorsConfigurationSource();
         fuente.registerCorsConfiguration("/api/**", cors);
@@ -89,6 +89,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/productos", "/api/imagenes").hasRole(administrador)
                 .requestMatchers(HttpMethod.PUT, "/api/productos/{id}").hasRole(administrador)
                 .requestMatchers(HttpMethod.DELETE, "/api/productos/{id}").hasRole(administrador)
+                .requestMatchers(HttpMethod.POST, "/api/pedidos").hasRole(Rol.CLIENTE.name())
+                .requestMatchers(HttpMethod.GET, "/api/pedidos/mis-pedidos").hasRole(Rol.CLIENTE.name())
+                .requestMatchers(HttpMethod.GET, "/api/pedidos/{id}").hasAnyRole(Rol.CLIENTE.name(), administrador)
+                .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/usuarios/me").authenticated()
+                .requestMatchers("/api/admin/**").hasRole(administrador)
                 .anyRequest().denyAll()
             )
             .addFilterBefore(new JwtAuthenticationFilter(jwtService, usuarioRepository), UsernamePasswordAuthenticationFilter.class)

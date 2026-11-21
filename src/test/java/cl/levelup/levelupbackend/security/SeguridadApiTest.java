@@ -6,6 +6,7 @@ import cl.levelup.levelupbackend.model.Producto;
 import cl.levelup.levelupbackend.model.Rol;
 import cl.levelup.levelupbackend.model.Usuario;
 import cl.levelup.levelupbackend.repository.ProductoRepository;
+import cl.levelup.levelupbackend.repository.DetallePedidoRepository;
 import cl.levelup.levelupbackend.repository.UsuarioRepository;
 import cl.levelup.levelupbackend.service.AuthService;
 import cl.levelup.levelupbackend.service.ProductoService;
@@ -174,6 +175,7 @@ class SeguridadApiTest {
         Producto producto = new Producto();
         ReflectionTestUtils.setField(producto, "id", 1L);
         when(productoRepository.findById(1L)).thenReturn(Optional.of(producto));
+        when(productoRepository.buscarParaActualizar(1L)).thenReturn(Optional.of(producto));
         when(productoRepository.save(any(Producto.class))).thenAnswer(invocacion -> {
             Producto guardado = invocacion.getArgument(0);
             if (guardado.getId() == null) {
@@ -204,6 +206,11 @@ class SeguridadApiTest {
     @Import({SecurityConfig.class, JwtService.class, AuthService.class, AuthController.class,
         ProductoService.class, ProductoController.class})
     static class Configuracion {
+
+        @Bean
+        DetallePedidoRepository detallePedidoRepository() {
+            return mock(DetallePedidoRepository.class);
+        }
 
         @Bean
         UsuarioRepository usuarioRepository() {
