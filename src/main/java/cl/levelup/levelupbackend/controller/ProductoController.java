@@ -5,6 +5,7 @@ import cl.levelup.levelupbackend.model.Producto;
 import cl.levelup.levelupbackend.service.ProductoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,7 +43,7 @@ public class ProductoController {
     @GetMapping("/{id}")
     @Operation(summary = "Consultar un producto", responses = {
         @ApiResponse(responseCode = "200", description = "Producto encontrado"),
-        @ApiResponse(responseCode = "404", description = "Producto inexistente")})
+        @ApiResponse(responseCode = "404", description = "Producto inexistente", content = @Content)})
     public ResponseEntity<Producto> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.of(productoService.buscarPorId(id));
     }
@@ -52,9 +53,9 @@ public class ProductoController {
         "precio mayor que cero y stock entero no negativo. Usa la ruta obtenida al cargar la imagen.",
         security = @SecurityRequirement(name = "bearerAuth"), responses = {
             @ApiResponse(responseCode = "201", description = "Producto creado; Location contiene su ruta"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
-            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido"),
-            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR")})
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public ResponseEntity<Producto> crear(@Valid @RequestBody ProductoRequest solicitud) {
         Producto producto = productoService.crear(convertir(solicitud));
         URI ubicacion = URI.create("/api/productos/" + producto.getId());
@@ -66,10 +67,10 @@ public class ProductoController {
         "y conserva el ID de la URL. Envía todos los campos; conservar la imagen no requiere volver a cargarla.",
         security = @SecurityRequirement(name = "bearerAuth"), responses = {
             @ApiResponse(responseCode = "200", description = "Producto actualizado con el mismo ID"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
-            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido"),
-            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR"),
-            @ApiResponse(responseCode = "404", description = "Producto inexistente")})
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "404", description = "Producto inexistente", content = @Content)})
     public ResponseEntity<Producto> actualizar(
         @PathVariable Long id,
         @Valid @RequestBody ProductoRequest solicitud
@@ -82,10 +83,10 @@ public class ProductoController {
         "a pedidos activos. El historial de pedidos terminados conserva los datos de sus productos.",
         security = @SecurityRequirement(name = "bearerAuth"), responses = {
             @ApiResponse(responseCode = "204", description = "Producto eliminado; respuesta sin cuerpo", content = @Content),
-            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido"),
-            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR"),
-            @ApiResponse(responseCode = "404", description = "Producto inexistente"),
-            @ApiResponse(responseCode = "409", description = "El producto tiene pedidos activos")})
+            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "404", description = "Producto inexistente", content = @Content),
+            @ApiResponse(responseCode = "409", description = "El producto tiene pedidos activos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         if (productoService.eliminar(id)) {
             return ResponseEntity.noContent().build();

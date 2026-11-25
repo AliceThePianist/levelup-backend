@@ -44,11 +44,11 @@ public class ImagenController {
         "el campo archivo. Admite JPEG, PNG y WebP hasta 5 MB; devuelve la ruta para el producto.",
         security = @SecurityRequirement(name = "bearerAuth"), responses = {
             @ApiResponse(responseCode = "201", description = "Imagen guardada con nombre único"),
-            @ApiResponse(responseCode = "400", description = "Archivo vacío o inválido"),
-            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido"),
-            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR"),
-            @ApiResponse(responseCode = "413", description = "Archivo demasiado grande"),
-            @ApiResponse(responseCode = "415", description = "Formato de imagen no permitido")})
+            @ApiResponse(responseCode = "400", description = "Archivo vacío o inválido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "413", description = "Archivo demasiado grande", content = @Content),
+            @ApiResponse(responseCode = "415", description = "Formato de imagen no permitido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public ResponseEntity<Map<String, String>> subir(@RequestParam("archivo") MultipartFile archivo) throws IOException {
         String ruta = "/api/imagenes/" + imagenService.guardar(archivo);
         return ResponseEntity.created(URI.create(ruta)).body(Map.of("imagen", ruta));
@@ -58,7 +58,7 @@ public class ImagenController {
     @Operation(summary = "Consultar una imagen", description = "Usa el nombre devuelto por la carga, incluida su extensión.",
         responses = {@ApiResponse(responseCode = "200", description = "Contenido de la imagen",
             content = @Content(mediaType = "image/*", schema = @Schema(type = "string", format = "binary"))),
-            @ApiResponse(responseCode = "404", description = "Imagen inexistente")})
+            @ApiResponse(responseCode = "404", description = "Imagen inexistente", content = @Content)})
     public ResponseEntity<byte[]> consultar(@PathVariable String nombre) throws IOException {
         ImagenService.Imagen imagen = imagenService.leer(nombre);
         return ResponseEntity.ok()

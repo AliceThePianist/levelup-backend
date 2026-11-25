@@ -5,6 +5,8 @@ import cl.levelup.levelupbackend.dto.PedidoResponse;
 import cl.levelup.levelupbackend.service.PedidoService;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,8 +24,8 @@ import java.util.List;
 @RequestMapping("/api/admin/pedidos")
 @Tag(name = "Administración de pedidos", description = "Operaciones exclusivas de ADMINISTRADOR.")
 @SecurityRequirement(name = "bearerAuth")
-@ApiResponses({@ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido"),
-    @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR")})
+@ApiResponses({@ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+    @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
 public class AdminPedidoController {
 
     private final PedidoService pedidoService;
@@ -43,9 +45,9 @@ public class AdminPedidoController {
         "EN_PREPARACION permite FINALIZADO o CANCELADO. Cancelar repone stock una sola vez. " +
         "FINALIZADO y CANCELADO no se reabren. Repetir el mismo estado no duplica operaciones.", responses = {
             @ApiResponse(responseCode = "200", description = "Pedido con su estado actual"),
-            @ApiResponse(responseCode = "400", description = "Estado inválido"),
-            @ApiResponse(responseCode = "404", description = "Pedido inexistente"),
-            @ApiResponse(responseCode = "409", description = "Transición no permitida o inventario ocupado")})
+            @ApiResponse(responseCode = "400", description = "Estado inválido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "404", description = "Pedido inexistente", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "409", description = "Transición no permitida o inventario ocupado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public PedidoResponse cambiarEstado(@PathVariable Long id, @Valid @RequestBody EstadoPedidoRequest solicitud) {
         return pedidoService.cambiarEstado(id, solicitud.estado());
     }

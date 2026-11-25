@@ -5,6 +5,8 @@ import cl.levelup.levelupbackend.dto.UsuarioResponse;
 import cl.levelup.levelupbackend.service.UsuarioService;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -21,7 +23,7 @@ import java.security.Principal;
 @RequestMapping("/api/usuarios/me")
 @Tag(name = "Mi cuenta", description = "Datos del usuario identificado por su JWT, sin contraseñas.")
 @SecurityRequirement(name = "bearerAuth")
-@ApiResponses(@ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido"))
+@ApiResponses(@ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))))
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
@@ -39,7 +41,7 @@ public class UsuarioController {
     @PutMapping
     @Operation(summary = "Actualizar mi nombre y apellido", description = "No permite cambiar ID, rol, correo, RUT ni contraseña.",
         responses = {@ApiResponse(responseCode = "200", description = "Perfil actualizado"),
-            @ApiResponse(responseCode = "400", description = "Nombre o apellido inválidos")})
+            @ApiResponse(responseCode = "400", description = "Nombre o apellido inválidos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public UsuarioResponse actualizar(Principal principal, @Valid @RequestBody PerfilRequest perfil) {
         return usuarioService.actualizar(principal.getName(), perfil);
     }

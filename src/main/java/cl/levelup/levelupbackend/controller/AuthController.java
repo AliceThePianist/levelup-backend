@@ -6,6 +6,8 @@ import cl.levelup.levelupbackend.dto.RegistroRequest;
 import cl.levelup.levelupbackend.dto.UsuarioResponse;
 import cl.levelup.levelupbackend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -42,8 +44,8 @@ public class AuthController {
     @Operation(summary = "Registrar un cliente", description = "Requiere mayoría de edad y correo único. " +
         "El rol siempre es CLIENTE. Duoc obtiene un 20% de descuento; no se devuelve la contraseña.",
         responses = {@ApiResponse(responseCode = "201", description = "Cliente registrado"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos o menor de edad"),
-            @ApiResponse(responseCode = "409", description = "Correo ya registrado")})
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o menor de edad", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "409", description = "Correo ya registrado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public UsuarioResponse registrar(@Valid @RequestBody RegistroRequest solicitud) {
         return authService.registrar(solicitud);
     }
@@ -52,8 +54,8 @@ public class AuthController {
     @Operation(summary = "Iniciar sesión", description = "Devuelve token, tipo Bearer, vigencia en segundos y perfil. " +
         "Usa una cuenta existente y copia el token en Authorize.",
         responses = {@ApiResponse(responseCode = "200", description = "Credenciales válidas"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
-            @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos")})
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public AuthResponse iniciarSesion(@Valid @RequestBody LoginRequest solicitud) {
         return authService.iniciarSesion(solicitud);
     }
@@ -64,7 +66,7 @@ public class AuthController {
         "No recupera tokens vencidos ni revoca el anterior; al vencer debes iniciar sesión. No requiere cuerpo.",
         security = @SecurityRequirement(name = "bearerAuth"), responses = {
             @ApiResponse(responseCode = "200", description = "Nuevo token y perfil actual"),
-            @ApiResponse(responseCode = "401", description = "Token inválido, vencido o sesión de ocho horas agotada")})
+            @ApiResponse(responseCode = "401", description = "Token inválido, vencido o sesión de ocho horas agotada", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public AuthResponse renovarSesion(Principal principal,
         @Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String autorizacion) {
         return authService.renovarSesion(principal.getName(), autorizacion.substring("Bearer ".length()));
