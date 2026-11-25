@@ -5,6 +5,9 @@ import cl.levelup.levelupbackend.dto.LoginRequest;
 import cl.levelup.levelupbackend.dto.RegistroRequest;
 import cl.levelup.levelupbackend.dto.UsuarioResponse;
 import cl.levelup.levelupbackend.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,6 +23,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Autenticación", description = "Registro público de clientes e inicio de sesión con BCrypt y JWT.")
 public class AuthController {
 
     private final AuthService authService;
@@ -30,11 +34,21 @@ public class AuthController {
 
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Registrar un cliente", description = "Requiere mayoría de edad y correo único. " +
+        "El rol siempre es CLIENTE. Duoc obtiene un 20% de descuento; no se devuelve la contraseña.",
+        responses = {@ApiResponse(responseCode = "201", description = "Cliente registrado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o menor de edad"),
+            @ApiResponse(responseCode = "409", description = "Correo ya registrado")})
     public UsuarioResponse registrar(@Valid @RequestBody RegistroRequest solicitud) {
         return authService.registrar(solicitud);
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Iniciar sesión", description = "Devuelve token, tipo Bearer, vigencia en segundos y perfil. " +
+        "Usa una cuenta existente y copia el token en Authorize.",
+        responses = {@ApiResponse(responseCode = "200", description = "Credenciales válidas"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos")})
     public AuthResponse iniciarSesion(@Valid @RequestBody LoginRequest solicitud) {
         return authService.iniciarSesion(solicitud);
     }

@@ -1,5 +1,7 @@
 package cl.levelup.levelupbackend.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,6 +16,7 @@ public record RegistroRequest(
     @NotBlank @Size(max = 12) String rut,
     @NotNull @Past LocalDate fechaNacimiento,
     @NotBlank @Email String correo,
+    @Schema(format = "password", accessMode = Schema.AccessMode.WRITE_ONLY)
     @NotBlank @Size(min = 6, max = 72) String contrasena
 ) {
     public RegistroRequest {

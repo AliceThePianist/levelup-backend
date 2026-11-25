@@ -14,3 +14,10 @@ app:
     directorio: ${IMAGES_DIR:/var/lib/levelup/imagenes}
   cors:
     origenes: ${FRONTEND_ORIGINS:}
+
+# Habilitar explícitamente durante la presentación; no cambia los permisos de la API.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}

@@ -27,3 +27,14 @@ security:
   jwt:
     secret: ${JWT_SECRET}
     duracion-segundos: 3600
+
+springdoc:
+  packages-to-scan: cl.levelup.levelupbackend.controller
+  paths-to-match: /api/**
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    persist-authorization: false
+    disable-swagger-default-url: true
+    tags-sorter: alpha
