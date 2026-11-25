@@ -6,20 +6,25 @@ import cl.levelup.levelupbackend.dto.RegistroRequest;
 import cl.levelup.levelupbackend.dto.UsuarioResponse;
 import cl.levelup.levelupbackend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -51,6 +56,18 @@ public class AuthController {
             @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos")})
     public AuthResponse iniciarSesion(@Valid @RequestBody LoginRequest solicitud) {
         return authService.iniciarSesion(solicitud);
+    }
+
+    @PostMapping("/renovar")
+    @Operation(summary = "Renovar un JWT vigente", description = "Requiere Authorize con un token aún válido. " +
+        "Emite otro JWT de hasta una hora, conservando un límite total de sesión de ocho horas. " +
+        "No recupera tokens vencidos ni revoca el anterior; al vencer debes iniciar sesión. No requiere cuerpo.",
+        security = @SecurityRequirement(name = "bearerAuth"), responses = {
+            @ApiResponse(responseCode = "200", description = "Nuevo token y perfil actual"),
+            @ApiResponse(responseCode = "401", description = "Token inválido, vencido o sesión de ocho horas agotada")})
+    public AuthResponse renovarSesion(Principal principal,
+        @Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String autorizacion) {
+        return authService.renovarSesion(principal.getName(), autorizacion.substring("Bearer ".length()));
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})

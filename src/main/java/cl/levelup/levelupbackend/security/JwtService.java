@@ -12,11 +12,13 @@ import javax.crypto.spec.SecretKeySpec;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 
 @Service
 public class JwtService {
 
     private static final String EMISOR = "levelup-backend";
+    private static final long MAXIMA_SESION_SEGUNDOS = 8 * 60 * 60;
 
     private final SecretKey clave;
     private final JwtParser parser;
@@ -40,11 +42,38 @@ public class JwtService {
 
     public String generarToken(Long usuarioId) {
         Instant ahora = Instant.now();
+        return crearToken(usuarioId, ahora, ahora);
+    }
+
+    public String renovarToken(String token) {
+        Long usuarioId = validarToken(token);
+        Claims datos = parser.parseSignedClaims(token).getPayload();
+        Date emision = datos.getIssuedAt();
+        if (emision == null) {
+            throw new JwtException("El token debe indicar su fecha de emisión.");
+        }
+        // Los tokens anteriores a esta etapa usan su emisión como inicio de sesión.
+        Long inicioGuardado = datos.get("inicioSesion", Long.class);
+        Instant inicio = inicioGuardado == null ? emision.toInstant() : Instant.ofEpochSecond(inicioGuardado);
+        Instant ahora = Instant.now();
+        if (inicio.isAfter(emision.toInstant()) || emision.toInstant().isAfter(ahora) ||
+                !inicio.plusSeconds(MAXIMA_SESION_SEGUNDOS).isAfter(ahora.plusSeconds(1))) {
+            throw new JwtException("La sesión requiere un nuevo inicio de sesión.");
+        }
+        return crearToken(usuarioId, inicio, ahora);
+    }
+
+    private String crearToken(Long usuarioId, Instant inicio, Instant ahora) {
+        Instant vencimiento = ahora.plusSeconds(duracionSegundos);
+        Instant limite = inicio.plusSeconds(MAXIMA_SESION_SEGUNDOS);
+        if (vencimiento.isAfter(limite)) vencimiento = limite;
         return Jwts.builder()
             .issuer(EMISOR)
             .subject(usuarioId.toString())
+            .id(UUID.randomUUID().toString())
+            .claim("inicioSesion", inicio.getEpochSecond())
             .issuedAt(Date.from(ahora))
-            .expiration(Date.from(ahora.plusSeconds(duracionSegundos)))
+            .expiration(Date.from(vencimiento))
             .signWith(clave, Jwts.SIG.HS256)
             .compact();
     }
@@ -68,6 +97,11 @@ public class JwtService {
 
     public long getDuracionSegundos() {
         return duracionSegundos;
+    }
+
+    public long segundosRestantes(String token) {
+        long restante = parser.parseSignedClaims(token).getPayload().getExpiration().getTime() - System.currentTimeMillis();
+        return Math.max(0, (restante + 999) / 1000);
     }
 
     private static SecretKey cargarClave(String secreto) {

@@ -8,6 +8,7 @@ import cl.levelup.levelupbackend.model.Rol;
 import cl.levelup.levelupbackend.model.Usuario;
 import cl.levelup.levelupbackend.repository.UsuarioRepository;
 import cl.levelup.levelupbackend.security.JwtService;
+import io.jsonwebtoken.JwtException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -94,6 +95,18 @@ public class AuthService {
 
     private static String normalizarCorreo(String correo) {
         return correo.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public AuthResponse renovarSesion(String correo, String token) {
+        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo)
+            .orElseThrow(AuthService::credencialesInvalidas);
+        try {
+            if (!usuario.getId().equals(jwtService.validarToken(token))) throw credencialesInvalidas();
+            String renovado = jwtService.renovarToken(token);
+            return new AuthResponse(renovado, "Bearer", jwtService.segundosRestantes(renovado), UsuarioResponse.de(usuario));
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión requiere un nuevo inicio de sesión.");
+        }
     }
 
     private static void validarLongitudContrasena(String contrasena) {

@@ -85,6 +85,7 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/renovar").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/productos", "/api/productos/{id}", "/api/imagenes/{nombre}").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/api/imagenes/{nombre}").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/productos", "/api/imagenes").hasRole(administrador)

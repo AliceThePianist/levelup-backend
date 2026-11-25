@@ -127,6 +127,17 @@ class SeguridadApiTest {
             .andExpect(status().isUnauthorized());
 
         String cliente = iniciarSesion(mvc, "cliente@example.test", clave, "CLIENTE");
+        mvc.perform(post("/api/auth/renovar")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/renovar").header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+            .andExpect(status().isUnauthorized());
+        var renovacion = mvc.perform(post("/api/auth/renovar").header(HttpHeaders.AUTHORIZATION, "Bearer " + cliente))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.usuario.rol").value("CLIENTE"))
+            .andExpect(jsonPath("$.usuario.contrasena").doesNotExist()).andReturn();
+        String renovado = JsonMapper.shared().readTree(renovacion.getResponse().getContentAsByteArray()).get("token").asString();
+        assertNotEquals(cliente, renovado);
+        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + renovado))
+            .andExpect(status().isForbidden());
         mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + cliente))
             .andExpect(status().isForbidden());
