@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+  jpa:
+    open-in-view: false
+
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+
+app:
+  imagenes:
+    directorio: ${IMAGES_DIR:/var/lib/levelup/imagenes}
+  cors:
+    origenes: ${FRONTEND_ORIGINS:}

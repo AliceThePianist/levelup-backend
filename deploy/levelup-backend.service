@@ -1,0 +1,25 @@
+[Unit]
+Description=Backend Level-Up Gamer
+After=network.target postgresql.service
+
+[Service]
+Type=exec
+User=levelup
+Group=levelup
+WorkingDirectory=/opt/levelup
+EnvironmentFile=/etc/levelup/levelup-backend.env
+Environment=SPRING_PROFILES_ACTIVE=prod
+ExecStart=/usr/bin/java -jar /opt/levelup/levelup-backend.jar
+Restart=on-failure
+RestartSec=5
+StateDirectory=levelup
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/levelup
+
+[Install]
+WantedBy=multi-user.target
