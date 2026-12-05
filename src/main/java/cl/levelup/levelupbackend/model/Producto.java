@@ -17,7 +17,7 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, columnDefinition = "text default ''")
+    @Column(nullable = false, columnDefinition = "text default ('LUG-' || gen_random_uuid()::text)")
     private String codigo;
 
     @Column(nullable = false, columnDefinition = "bigint default 5")
