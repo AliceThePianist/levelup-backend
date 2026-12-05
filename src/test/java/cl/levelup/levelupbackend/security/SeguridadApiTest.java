@@ -1,6 +1,7 @@
 package cl.levelup.levelupbackend.security;
 
 import cl.levelup.levelupbackend.controller.AuthController;
+import cl.levelup.levelupbackend.controller.ApiExceptionHandler;
 import cl.levelup.levelupbackend.controller.ProductoController;
 import cl.levelup.levelupbackend.model.Producto;
 import cl.levelup.levelupbackend.model.Rol;
@@ -39,6 +40,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -78,11 +80,12 @@ class SeguridadApiTest {
         String clave = UUID.randomUUID().toString();
         String registro = """
             {"nombre":"Cliente","apellido":"Local","rut":"11111111-1",
-             "fechaNacimiento":"%s","correo":"CLIENTE@EXAMPLE.TEST","contrasena":"%s","rol":"ADMINISTRADOR"}
+             "fechaNacimiento":"%s","correo":"CLIENTE@GMAIL.COM","contrasena":"%s","rol":"ADMINISTRADOR"}
             """.formatted(LocalDate.now().minusYears(25), clave);
         mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(registro))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.correo").value("cliente@example.test"))
+            .andExpect(jsonPath("$.correo").value("cliente@gmail.com"))
+            .andExpect(jsonPath("$.rut").value("111111111"))
             .andExpect(jsonPath("$.rol").value("CLIENTE"))
             .andExpect(jsonPath("$.contrasena").doesNotExist());
         String hash = usuarios.get(1L).getContrasena();
@@ -92,11 +95,23 @@ class SeguridadApiTest {
         mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(registro))
             .andExpect(status().isConflict());
         mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                .content(registro.replace("CLIENTE@EXAMPLE.TEST", "correo-invalido")))
+                .content(registro.replace("CLIENTE@GMAIL.COM", "correo-invalido")))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensaje").value("Revisa los datos enviados."));
+            .andExpect(jsonPath("$.mensaje").value(containsString("correo")));
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                .content(registro.replace("11111111-1", "12345678-6")))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensaje").value(containsString("RUT")));
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                .content(registro.replace("CLIENTE@GMAIL.COM", "cliente@duoc.cl.example.com")))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                .content(registro.replace("CLIENTE@GMAIL.COM", "profesor@profesor.duoc.cl").replace("11111111-1", "12.345.670-k")))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.rut").value("12345670K"));
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                .content(registro.replace("\"nombre\":\"Cliente\"", "\"nombre\":\"" + "A".repeat(51) + "\"")))
+            .andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content(credenciales("cliente@example.test", UUID.randomUUID().toString())))
+                .content(credenciales("cliente@gmail.com", UUID.randomUUID().toString())))
             .andExpect(status().isUnauthorized());
 
         String ruta = "/api/productos";
@@ -126,7 +141,10 @@ class SeguridadApiTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
             .andExpect(status().isUnauthorized());
 
-        String cliente = iniciarSesion(mvc, "cliente@example.test", clave, "CLIENTE");
+        String cliente = iniciarSesion(mvc, "cliente@gmail.com", clave, "CLIENTE");
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(credenciales(" CLIENTE@GMAIL.COM ", clave)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.usuario.correo").value("cliente@gmail.com"));
         mvc.perform(post("/api/auth/renovar")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/renovar").header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
             .andExpect(status().isUnauthorized());
@@ -149,7 +167,7 @@ class SeguridadApiTest {
 
         // Simula el rol asignado por el operador en una base de datos de desarrollo.
         usuarios.get(1L).setRol(Rol.ADMINISTRADOR);
-        String administrador = iniciarSesion(mvc, "cliente@example.test", clave, "ADMINISTRADOR");
+        String administrador = iniciarSesion(mvc, "cliente@gmail.com", clave, "ADMINISTRADOR");
         mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador))
             .andExpect(status().isCreated());
@@ -215,7 +233,7 @@ class SeguridadApiTest {
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import({SecurityConfig.class, JwtService.class, AuthService.class, AuthController.class,
-        ProductoService.class, ProductoController.class})
+        ProductoService.class, ProductoController.class, ApiExceptionHandler.class})
     static class Configuracion {
 
         @Bean

@@ -20,7 +20,14 @@ public class ApiExceptionHandler {
         return org.springframework.http.ResponseEntity.status(ex.getStatusCode()).body(Map.of("mensaje", mensaje));
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> camposInvalidos(MethodArgumentNotValidException ex) {
+        var campo = ex.getBindingResult().getFieldError();
+        return Map.of("mensaje", campo == null ? "Revisa los datos enviados." : campo.getDefaultMessage());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> datosInvalidos() {
         return Map.of("mensaje", "Revisa los datos enviados.");

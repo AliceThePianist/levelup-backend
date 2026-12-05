@@ -15,9 +15,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 import java.security.Principal;
 
 @RestController
@@ -42,7 +38,8 @@ public class AuthController {
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Registrar un cliente", description = "Requiere mayoría de edad y correo único. " +
-        "El rol siempre es CLIENTE. Duoc obtiene un 20% de descuento; no se devuelve la contraseña.",
+        "El rol siempre es CLIENTE. RUT con módulo 11 y correo @duoc.cl, @profesor.duoc.cl o @gmail.com. " +
+        "Duoc obtiene un 20% de descuento; no se devuelve la contraseña.",
         responses = {@ApiResponse(responseCode = "201", description = "Cliente registrado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos o menor de edad", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
             @ApiResponse(responseCode = "409", description = "Correo ya registrado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
@@ -72,9 +69,4 @@ public class AuthController {
         return authService.renovarSesion(principal.getName(), autorizacion.substring("Bearer ".length()));
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, String> solicitudInvalida() {
-        return Map.of("mensaje", "Revisa los datos enviados.");
-    }
 }

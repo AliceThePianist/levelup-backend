@@ -8,6 +8,7 @@ import cl.levelup.levelupbackend.model.Rol;
 import cl.levelup.levelupbackend.model.Usuario;
 import cl.levelup.levelupbackend.repository.UsuarioRepository;
 import cl.levelup.levelupbackend.security.JwtService;
+import cl.levelup.levelupbackend.util.ValidarRut;
 import io.jsonwebtoken.JwtException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -45,6 +46,9 @@ public class AuthService {
 
     public UsuarioResponse registrar(RegistroRequest solicitud) {
         validarLongitudContrasena(solicitud.contrasena());
+        if (!ValidarRut.esValido(solicitud.rut())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresa un RUT chileno válido, incluido su dígito verificador.");
+        }
         if (solicitud.fechaNacimiento().isAfter(LocalDate.now().minusYears(18))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debes tener al menos 18 años.");
         }
