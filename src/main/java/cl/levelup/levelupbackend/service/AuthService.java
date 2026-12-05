@@ -45,6 +45,10 @@ public class AuthService {
     }
 
     public UsuarioResponse registrar(RegistroRequest solicitud) {
+        return registrar(solicitud, Rol.CLIENTE);
+    }
+
+    UsuarioResponse registrar(RegistroRequest solicitud, Rol rol) {
         validarLongitudContrasena(solicitud.contrasena());
         if (!ValidarRut.esValido(solicitud.rut())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresa un RUT chileno válido, incluido su dígito verificador.");
@@ -65,7 +69,7 @@ public class AuthService {
         usuario.setFechaNacimiento(solicitud.fechaNacimiento());
         usuario.setCorreo(correo);
         usuario.setContrasena(passwordEncoder.encode(solicitud.contrasena()));
-        usuario.setRol(Rol.CLIENTE);
+        usuario.setRol(rol);
 
         try {
             return UsuarioResponse.de(usuarioRepository.saveAndFlush(usuario));

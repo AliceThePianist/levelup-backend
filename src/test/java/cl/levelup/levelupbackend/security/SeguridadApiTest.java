@@ -6,6 +6,8 @@ import cl.levelup.levelupbackend.controller.ProductoController;
 import cl.levelup.levelupbackend.controller.AdminPedidoController;
 import cl.levelup.levelupbackend.controller.PedidoController;
 import cl.levelup.levelupbackend.service.PedidoService;
+import cl.levelup.levelupbackend.controller.AdminUsuarioController;
+import cl.levelup.levelupbackend.service.AdminUsuarioService;
 import cl.levelup.levelupbackend.model.Producto;
 import cl.levelup.levelupbackend.model.Rol;
 import cl.levelup.levelupbackend.model.Usuario;
@@ -196,6 +198,35 @@ class SeguridadApiTest {
         usuarios.get(1L).setRol(Rol.CLIENTE);
         mvc.perform(delete(ruta + "/1").header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador))
             .andExpect(status().isForbidden());
+
+        usuarios.get(1L).setRol(Rol.ADMINISTRADOR);
+        String clientes = iniciarSesion(mvc, "profesor@profesor.duoc.cl", clave, "CLIENTE");
+        mvc.perform(get("/api/admin/usuarios")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/usuarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + clientes)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/usuarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].contrasena").doesNotExist());
+        String nuevoUsuario = "{\"usuario\":" + registro.replace("CLIENTE@GMAIL.COM", "vendedor@gmail.com") + ",\"rol\":\"VENDEDOR\"}";
+        mvc.perform(post("/api/admin/usuarios").contentType(MediaType.APPLICATION_JSON).content(nuevoUsuario)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.rol").value("VENDEDOR"))
+            .andExpect(jsonPath("$.contrasena").doesNotExist());
+        assertTrue(passwordEncoder.matches(clave, usuarios.get(3L).getContrasena()));
+        mvc.perform(post("/api/admin/usuarios").contentType(MediaType.APPLICATION_JSON).content(nuevoUsuario)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isConflict());
+        mvc.perform(post("/api/admin/usuarios").contentType(MediaType.APPLICATION_JSON).content(nuevoUsuario.replace("11111111-1", "12345678-6"))
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isBadRequest());
+        String perfil = "{\"perfil\":{\"nombre\":\"Nombre actualizado\",\"apellido\":\"Local\"},\"rol\":\"CLIENTE\"}";
+        mvc.perform(put("/api/admin/usuarios/3").contentType(MediaType.APPLICATION_JSON).content(perfil)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(3)).andExpect(jsonPath("$.correo").value("vendedor@gmail.com"));
+        mvc.perform(put("/api/admin/usuarios/1").contentType(MediaType.APPLICATION_JSON).content(perfil)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isConflict());
+        mvc.perform(post("/api/admin/usuarios").contentType(MediaType.APPLICATION_JSON)
+            .content(nuevoUsuario.replace("vendedor@gmail.com", "otroadmin@gmail.com").replace("VENDEDOR", "ADMINISTRADOR"))
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isCreated());
+        mvc.perform(put("/api/admin/usuarios/1").contentType(MediaType.APPLICATION_JSON).content(perfil)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/usuarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isForbidden());
     }
 
     private Map<Long, Usuario> prepararUsuarios() {
@@ -206,6 +237,11 @@ class SeguridadApiTest {
             usuarios.values().stream().filter(u -> u.getCorreo().equalsIgnoreCase(invocacion.getArgument(0))).findFirst());
         when(usuarioRepository.findById(anyLong())).thenAnswer(invocacion ->
             Optional.ofNullable(usuarios.get(invocacion.<Long>getArgument(0))));
+        when(usuarioRepository.findAllByOrderByNombreAsc()).thenAnswer(invocacion -> usuarios.values().stream()
+            .sorted(java.util.Comparator.comparing(Usuario::getNombre)).toList());
+        when(usuarioRepository.findByRolOrderByIdAsc(any(Rol.class))).thenAnswer(invocacion -> usuarios.values().stream()
+            .filter(usuario -> usuario.getRol() == invocacion.getArgument(0))
+            .sorted(java.util.Comparator.comparing(Usuario::getId)).toList());
         when(usuarioRepository.saveAndFlush(any(Usuario.class))).thenAnswer(invocacion -> {
             Usuario usuario = invocacion.getArgument(0);
             long id = usuarios.size() + 1L;
@@ -249,7 +285,8 @@ class SeguridadApiTest {
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import({SecurityConfig.class, JwtService.class, AuthService.class, AuthController.class,
-        ProductoService.class, ProductoController.class, ApiExceptionHandler.class, AdminPedidoController.class, PedidoController.class})
+        ProductoService.class, ProductoController.class, ApiExceptionHandler.class, AdminPedidoController.class, PedidoController.class,
+        AdminUsuarioController.class, AdminUsuarioService.class})
     static class Configuracion {
 
         @Bean
