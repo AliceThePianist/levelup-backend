@@ -84,7 +84,8 @@ public class PedidoService {
     public PedidoResponse consultar(Long id, String correo) {
         Usuario usuario = usuarioActual(correo);
         Pedido pedido = pedidoRepository.findById(id).orElseThrow(PedidoService::noEncontrado);
-        if (usuario.getRol() != Rol.ADMINISTRADOR && !pedido.getUsuario().getId().equals(usuario.getId())) {
+        if (usuario.getRol() != Rol.ADMINISTRADOR && usuario.getRol() != Rol.VENDEDOR &&
+                !pedido.getUsuario().getId().equals(usuario.getId())) {
             throw noEncontrado();
         }
         return PedidoResponse.de(pedido);

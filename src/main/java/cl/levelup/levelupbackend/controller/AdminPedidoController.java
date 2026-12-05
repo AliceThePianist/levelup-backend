@@ -22,7 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/pedidos")
-@Tag(name = "Administración de pedidos", description = "Operaciones exclusivas de ADMINISTRADOR.")
+@Tag(name = "Administración de pedidos", description = "Consulta para ADMINISTRADOR y VENDEDOR; cambios solo para ADMINISTRADOR.")
 @SecurityRequirement(name = "bearerAuth")
 @ApiResponses({@ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
     @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})

@@ -3,6 +3,9 @@ package cl.levelup.levelupbackend.security;
 import cl.levelup.levelupbackend.controller.AuthController;
 import cl.levelup.levelupbackend.controller.ApiExceptionHandler;
 import cl.levelup.levelupbackend.controller.ProductoController;
+import cl.levelup.levelupbackend.controller.AdminPedidoController;
+import cl.levelup.levelupbackend.controller.PedidoController;
+import cl.levelup.levelupbackend.service.PedidoService;
 import cl.levelup.levelupbackend.model.Producto;
 import cl.levelup.levelupbackend.model.Rol;
 import cl.levelup.levelupbackend.model.Usuario;
@@ -52,6 +55,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -165,6 +169,18 @@ class SeguridadApiTest {
         mvc.perform(delete(ruta + "/1").header(HttpHeaders.AUTHORIZATION, "Bearer " + cliente))
             .andExpect(status().isForbidden());
 
+        usuarios.get(1L).setRol(Rol.VENDEDOR);
+        String vendedor = iniciarSesion(mvc, "cliente@gmail.com", clave, "VENDEDOR");
+        mvc.perform(get(ruta).header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/pedidos").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isOk());
+        mvc.perform(get("/api/pedidos/1").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isOk());
+        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos).header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+        mvc.perform(put(ruta + "/1").contentType(MediaType.APPLICATION_JSON).content(datos).header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+        mvc.perform(delete(ruta + "/1").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/admin/pedidos/1/estado").contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"CANCELADO\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/resumen").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/usuarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+
         // Simula el rol asignado por el operador en una base de datos de desarrollo.
         usuarios.get(1L).setRol(Rol.ADMINISTRADOR);
         String administrador = iniciarSesion(mvc, "cliente@gmail.com", clave, "ADMINISTRADOR");
@@ -233,8 +249,11 @@ class SeguridadApiTest {
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import({SecurityConfig.class, JwtService.class, AuthService.class, AuthController.class,
-        ProductoService.class, ProductoController.class, ApiExceptionHandler.class})
+        ProductoService.class, ProductoController.class, ApiExceptionHandler.class, AdminPedidoController.class, PedidoController.class})
     static class Configuracion {
+
+        @Bean
+        PedidoService pedidoService() { return mock(PedidoService.class); }
 
         @Bean
         DetallePedidoRepository detallePedidoRepository() {
