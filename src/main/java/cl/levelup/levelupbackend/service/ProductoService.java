@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @Service
 public class ProductoService {
@@ -33,20 +34,26 @@ public class ProductoService {
 
     public Producto crear(Producto producto) {
         validarPrecioYStock(producto);
-        return productoRepository.save(producto);
+        if (productoRepository.existsByCodigoIgnoreCase(producto.getCodigo())) throw codigoDuplicado();
+        try { return productoRepository.saveAndFlush(producto); }
+        catch (DataIntegrityViolationException ex) { throw codigoDuplicado(); }
     }
 
     @Transactional
     public Optional<Producto> actualizar(Long id, Producto datos) {
         validarPrecioYStock(datos);
+        if (productoRepository.existsByCodigoIgnoreCaseAndIdNot(datos.getCodigo(), id)) throw codigoDuplicado();
         return productoRepository.buscarParaActualizar(id).map(producto -> {
+            producto.setCodigo(datos.getCodigo());
+            producto.setStockCritico(datos.getStockCritico());
             producto.setNombre(datos.getNombre());
             producto.setDescripcion(datos.getDescripcion());
             producto.setCategoria(datos.getCategoria());
             producto.setPrecio(datos.getPrecio());
             producto.setStock(datos.getStock());
             producto.setImagen(datos.getImagen());
-            return productoRepository.save(producto);
+            try { return productoRepository.saveAndFlush(producto); }
+            catch (DataIntegrityViolationException ex) { throw codigoDuplicado(); }
         });
     }
 
@@ -68,12 +75,16 @@ public class ProductoService {
     }
 
     private void validarPrecioYStock(Producto producto) {
-        if (producto.getPrecio() == null || producto.getPrecio().signum() <= 0) {
-            throw new IllegalArgumentException("El precio debe ser mayor que cero.");
+        if (producto.getPrecio() == null || producto.getPrecio().signum() < 0) {
+            throw new IllegalArgumentException("El precio debe ser mayor o igual a cero.");
         }
 
         if (producto.getStock() == null || producto.getStock() < 0) {
             throw new IllegalArgumentException("El stock debe ser mayor o igual a cero.");
         }
+    }
+
+    private static ResponseStatusException codigoDuplicado() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "El código de producto ya está registrado.");
     }
 }

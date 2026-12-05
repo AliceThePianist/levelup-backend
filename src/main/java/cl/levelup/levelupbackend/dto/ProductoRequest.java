@@ -7,19 +7,24 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 public record ProductoRequest(
     @NotBlank(message = "Ingresa el nombre del producto.") @Size(min = 3, max = 100, message = "Ingresa un nombre de 3 a 100 caracteres.") String nombre,
-    @NotBlank(message = "Ingresa la descripción del producto.") @Size(min = 10, max = 500, message = "Ingresa una descripción de 10 a 500 caracteres.") String descripcion,
+    @Size(max = 500, message = "La descripción debe tener como máximo 500 caracteres.") String descripcion,
     @NotBlank(message = "Ingresa una categoría.") String categoria,
-    @NotNull(message = "Ingresa el precio.") @DecimalMin(value = "0", inclusive = false, message = "Ingresa un precio mayor que cero.") BigDecimal precio,
+    @NotNull(message = "Ingresa el precio.") @DecimalMin(value = "0", message = "Ingresa un precio mayor o igual a cero.") BigDecimal precio,
     @NotNull(message = "Ingresa el stock.") @Min(value = 0, message = "Ingresa un stock entero mayor o igual a cero.") Long stock,
-    @NotBlank(message = "Selecciona una imagen del producto.") String imagen
+    String imagen,
+    @NotBlank(message = "Ingresa el código del producto.") @Size(min = 3, message = "El código debe tener al menos 3 caracteres.") String codigo,
+    @Min(value = 0, message = "Ingresa un stock crítico entero mayor o igual a cero.") Long stockCritico
 ) {
     public ProductoRequest {
         nombre = nombre == null ? null : nombre.trim();
-        descripcion = descripcion == null ? null : descripcion.trim();
+        descripcion = descripcion == null ? "" : descripcion.trim();
         categoria = categoria == null ? null : categoria.trim();
-        imagen = imagen == null ? null : imagen.trim();
+        imagen = imagen == null ? "" : imagen.trim();
+        codigo = codigo == null ? null : codigo.trim().toUpperCase(Locale.ROOT);
+        stockCritico = stockCritico == null ? 5L : stockCritico;
     }
 }

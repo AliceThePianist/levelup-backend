@@ -25,6 +25,6 @@ public class ResumenAdminService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ResumenAdminResponse consultar() {
         return new ResumenAdminResponse(productos.count(), usuarios.count(), pedidos.count(),
-            pedidos.countByEstado(EstadoPedido.PENDIENTE), productos.countByStockLessThanEqual(5));
+            pedidos.countByEstado(EstadoPedido.PENDIENTE), productos.contarStockCritico());
     }
 }

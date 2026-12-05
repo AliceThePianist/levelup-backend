@@ -50,10 +50,11 @@ public class ProductoController {
 
     @PostMapping
     @Operation(summary = "Crear un producto", description = "Solo ADMINISTRADOR. ID generado por PostgreSQL; " +
-        "precio mayor que cero y stock entero no negativo. Usa la ruta obtenida al cargar la imagen.",
+        "código único, precio mayor o igual a cero y stock entero no negativo. Imagen y descripción opcionales.",
         security = @SecurityRequirement(name = "bearerAuth"), responses = {
             @ApiResponse(responseCode = "201", description = "Producto creado; Location contiene su ruta"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
+            @ApiResponse(responseCode = "409", description = "Código ya registrado", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
             @ApiResponse(responseCode = "401", description = "JWT ausente, inválido o vencido", content = @Content(mediaType = "application/json", schema = @Schema(type = "object"))),
             @ApiResponse(responseCode = "403", description = "Se requiere ADMINISTRADOR", content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))})
     public ResponseEntity<Producto> crear(@Valid @RequestBody ProductoRequest solicitud) {
@@ -96,6 +97,8 @@ public class ProductoController {
 
     private Producto convertir(ProductoRequest solicitud) {
         Producto producto = new Producto();
+        producto.setCodigo(solicitud.codigo());
+        producto.setStockCritico(solicitud.stockCritico());
         producto.setNombre(solicitud.nombre().trim());
         producto.setDescripcion(solicitud.descripcion().trim());
         producto.setCategoria(solicitud.categoria().trim());

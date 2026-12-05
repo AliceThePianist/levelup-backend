@@ -15,4 +15,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     Optional<Producto> buscarParaActualizar(Long id);
 
     long countByStockLessThanEqual(long stock);
+
+    boolean existsByCodigoIgnoreCase(String codigo);
+    boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
+
+    @Query("select count(p) from Producto p where p.stock <= p.stockCritico")
+    long contarStockCritico();
 }

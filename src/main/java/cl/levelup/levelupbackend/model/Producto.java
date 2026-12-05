@@ -17,6 +17,12 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, columnDefinition = "text default ''")
+    private String codigo;
+
+    @Column(nullable = false, columnDefinition = "bigint default 5")
+    private Long stockCritico = 5L;
+
     @Column(nullable = false, columnDefinition = "text")
     private String nombre;
 
@@ -41,6 +47,11 @@ public class Producto {
     public Long getId() {
         return id;
     }
+
+    public String getCodigo() { return codigo; }
+    public void setCodigo(String codigo) { this.codigo = codigo; }
+    public Long getStockCritico() { return stockCritico; }
+    public void setStockCritico(Long stockCritico) { this.stockCritico = stockCritico; }
 
     public String getNombre() {
         return nombre;

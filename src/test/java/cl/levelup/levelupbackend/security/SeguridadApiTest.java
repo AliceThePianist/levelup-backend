@@ -33,6 +33,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.http.converter.HttpMessageConverters;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
@@ -136,7 +140,7 @@ class SeguridadApiTest {
 
         String datos = """
             {"nombre":"Mando","descripcion":"Producto local","categoria":"Accesorios",
-             "precio":19.90,"stock":2,"imagen":"/assets/mando.png"}
+             "precio":19.90,"stock":2,"imagen":"/assets/mando.png","codigo":"MAN-001","stockCritico":1}
             """;
         mvc.perform(get(ruta)).andExpect(status().isOk());
         mvc.perform(get(ruta + "/1")).andExpect(status().isOk());
@@ -192,6 +196,13 @@ class SeguridadApiTest {
         mvc.perform(put(ruta + "/1").contentType(MediaType.APPLICATION_JSON).content(datos)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador))
             .andExpect(status().isOk());
+        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos.replace("19.90", "0").replace("Producto local", "").replace("/assets/mando.png", ""))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.precio").value(0)).andExpect(jsonPath("$.stockCritico").value(1));
+        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos.replace("19.90", "-1"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isBadRequest());
+        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(datos.replace("\"stockCritico\":1", "\"stockCritico\":1.5"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador)).andExpect(status().isBadRequest());
         mvc.perform(delete(ruta + "/1").header(HttpHeaders.AUTHORIZATION, "Bearer " + administrador))
             .andExpect(status().isNoContent());
 
@@ -257,7 +268,7 @@ class SeguridadApiTest {
         ReflectionTestUtils.setField(producto, "id", 1L);
         when(productoRepository.findById(1L)).thenReturn(Optional.of(producto));
         when(productoRepository.buscarParaActualizar(1L)).thenReturn(Optional.of(producto));
-        when(productoRepository.save(any(Producto.class))).thenAnswer(invocacion -> {
+        when(productoRepository.saveAndFlush(any(Producto.class))).thenAnswer(invocacion -> {
             Producto guardado = invocacion.getArgument(0);
             if (guardado.getId() == null) {
                 ReflectionTestUtils.setField(guardado, "id", 2L);
@@ -287,7 +298,14 @@ class SeguridadApiTest {
     @Import({SecurityConfig.class, JwtService.class, AuthService.class, AuthController.class,
         ProductoService.class, ProductoController.class, ApiExceptionHandler.class, AdminPedidoController.class, PedidoController.class,
         AdminUsuarioController.class, AdminUsuarioService.class})
-    static class Configuracion {
+    static class Configuracion implements WebMvcConfigurer {
+
+        @Override
+        public void configureMessageConverters(HttpMessageConverters.ServerBuilder conversores) {
+            // Mantiene la conversión estricta de enteros definida en application.yaml.
+            conversores.withJsonConverter(new JacksonJsonHttpMessageConverter(
+                JsonMapper.builder().disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT).build()));
+        }
 
         @Bean
         PedidoService pedidoService() { return mock(PedidoService.class); }
