@@ -186,6 +186,8 @@ class SeguridadApiTest {
         mvc.perform(patch("/api/admin/pedidos/1/estado").contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"CANCELADO\"}").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/resumen").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/usuarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/usuarios/me").contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Vendedor\",\"apellido\":\"Local\"}")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + vendedor)).andExpect(status().isForbidden());
 
         // Simula el rol asignado por el operador en una base de datos de desarrollo.
         usuarios.get(1L).setRol(Rol.ADMINISTRADOR);

@@ -95,7 +95,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/mis-pedidos").hasRole(Rol.CLIENTE.name())
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/{id}").hasAnyRole(Rol.CLIENTE.name(), Rol.VENDEDOR.name(), administrador)
                 .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/api/usuarios/me").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/usuarios/me").hasAnyRole(Rol.CLIENTE.name(), administrador)
                 .requestMatchers(HttpMethod.GET, "/api/admin/pedidos").hasAnyRole(administrador, Rol.VENDEDOR.name())
                 .requestMatchers("/api/admin/**").hasRole(administrador)
                 .anyRequest().denyAll()
